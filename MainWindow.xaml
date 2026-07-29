@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<winuiex:WindowEx
+    x:Class="LyricFlow.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:winuiex="using:WinUIEx"
+    xmlns:tb="using:H.NotifyIcon"
+    Title="LyricFlow"
+    mc:Ignorable="d">
+    
+    <winuiex:WindowEx.SystemBackdrop>
+        <winuiex:TransparentTintBackdrop />
+    </winuiex:WindowEx.SystemBackdrop>
+
+    <Grid Background="Transparent">
+        <tb:TaskbarIcon x:Name="TrayIcon"
+                        ToolTipText="LyricFlow"
+                        IconSource="/Assets/StoreLogo.png">
+            <tb:TaskbarIcon.ContextFlyout>
+                <MenuFlyout>
+                    <MenuFlyoutItem Text="Show / Hide Lyrics" Click="ToggleLyrics_Click" />
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem Text="Exit LyricFlow" Click="Exit_Click" />
+                </MenuFlyout>
+            </tb:TaskbarIcon.ContextFlyout>
+        </tb:TaskbarIcon>
+
+        <Grid x:Name="LyricsContainer" Background="Transparent">
+            <!-- Center the whole assembly -->
+            <Grid HorizontalAlignment="Center" VerticalAlignment="{x:Bind ViewModel.LyricsAlignment, Mode=OneWay}" Margin="0,100,0,100">
+                
+                <!-- LAYER 1: The GPU Glow Container (Visuals injected via C#) -->
+                <Grid x:Name="GlowHost" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+
+                <!-- LAYER 2: The Core Text -->
+                <TextBlock x:Name="BaseLyricsText" 
+                           Text="{x:Bind ViewModel.ActiveLyricLine, Mode=OneWay}" 
+                           FontSize="{x:Bind ViewModel.FontSize, Mode=OneWay}" 
+                           FontWeight="Normal" 
+                           FontFamily="ms-appx:///Assets/PermanentMarker.ttf#Permanent Marker"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           SizeChanged="BaseLyricsText_SizeChanged"
+                           Foreground="{x:Bind ViewModel.SungWhiteBrush, Mode=OneWay}" />
+            </Grid>
+        </Grid>
+    </Grid>
+</winuiex:WindowEx>

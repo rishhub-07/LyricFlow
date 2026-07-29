@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "LyricFlow (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "LyricFlow (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
