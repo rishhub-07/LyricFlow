@@ -2,7 +2,6 @@
 using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Text.Json.Serialization;
 using Microsoft.UI.Xaml.Media;
 
 namespace LyricFlow.Models;
@@ -31,15 +30,23 @@ public class PlayerState : INotifyPropertyChanged
     {
         var settings = LyricFlow.Services.SettingsService.Instance.CurrentSettings;
         FontSize = settings.FontSize;
+        EnableOuterGlow = settings.EnableOuterGlow;
         GlowColor = settings.GlowColor;
-        UpdateGlowBrush();
-        
-        LyricsAlignment = settings.VerticalPosition switch
+        VerticalPositionPercentage = settings.VerticalPositionPercentage;
+        UpdateFontFamily(settings.FontFamily);
+    }
+
+    private void UpdateFontFamily(string fontName)
+    {
+        string path = fontName switch
         {
-            "Bottom" => Microsoft.UI.Xaml.VerticalAlignment.Bottom,
-            "Center" => Microsoft.UI.Xaml.VerticalAlignment.Center,
-            _ => Microsoft.UI.Xaml.VerticalAlignment.Top,
+            "Permanent Marker" => "ms-appx:///Assets/PermanentMarker.ttf#Permanent Marker",
+            "Poppins" => "ms-appx:///Assets/Poppins.ttf#Poppins",
+            "Dancing Script" => "ms-appx:///Assets/DancingScript.ttf#Dancing Script",
+            "Outfit" => "ms-appx:///Assets/Outfit.ttf#Outfit",
+            _ => "ms-appx:///Assets/Outfit.ttf#Outfit"
         };
+        LyricsFontFamily = new Microsoft.UI.Xaml.Media.FontFamily(path);
     }
 
     private double _fontSize = 72;
@@ -47,6 +54,13 @@ public class PlayerState : INotifyPropertyChanged
     {
         get => _fontSize;
         set => SetProperty(ref _fontSize, value);
+    }
+
+    private bool _enableOuterGlow = true;
+    public bool EnableOuterGlow
+    {
+        get => _enableOuterGlow;
+        set => SetProperty(ref _enableOuterGlow, value);
     }
 
     private string _glowColor = "#FF00FF";
@@ -57,7 +71,6 @@ public class PlayerState : INotifyPropertyChanged
         {
             if (SetProperty(ref _glowColor, value))
             {
-                UpdateGlowBrush();
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(GlowColorAsUIColor)));
             }
         }
@@ -96,18 +109,46 @@ public class PlayerState : INotifyPropertyChanged
         }
     };
 
-    
-    private void UpdateGlowBrush()
+    private double _verticalPositionPercentage = 15;
+    public double VerticalPositionPercentage
     {
-        // Now handled by MainWindow via GlowColorAsUIColor
+        get => _verticalPositionPercentage;
+        set
+        {
+            if (SetProperty(ref _verticalPositionPercentage, value))
+            {
+                UpdateLyricsMargin();
+            }
+        }
     }
 
-    private Microsoft.UI.Xaml.VerticalAlignment _lyricsAlignment = Microsoft.UI.Xaml.VerticalAlignment.Top;
-    public Microsoft.UI.Xaml.VerticalAlignment LyricsAlignment
+    private Microsoft.UI.Xaml.Thickness _lyricsMargin;
+    public Microsoft.UI.Xaml.Thickness LyricsMargin
     {
-        get => _lyricsAlignment;
-        set => SetProperty(ref _lyricsAlignment, value);
+        get => _lyricsMargin;
+        set => SetProperty(ref _lyricsMargin, value);
     }
+
+    private Microsoft.UI.Xaml.Media.FontFamily _lyricsFontFamily = new("ms-appx:///Assets/Outfit.ttf#Outfit");
+    public Microsoft.UI.Xaml.Media.FontFamily LyricsFontFamily
+    {
+        get => _lyricsFontFamily;
+        set => SetProperty(ref _lyricsFontFamily, value);
+    }
+    
+    private double _screenHeight = 1080;
+    public void UpdateScreenHeight(double height)
+    {
+        _screenHeight = height;
+        UpdateLyricsMargin();
+    }
+
+    private void UpdateLyricsMargin()
+    {
+        double topMargin = (_verticalPositionPercentage / 100.0) * _screenHeight;
+        LyricsMargin = new Microsoft.UI.Xaml.Thickness(0, topMargin, 0, 0);
+    }
+
     private TimeSpan _position = TimeSpan.Zero;
     private TimeSpan _duration = TimeSpan.Zero;
     private bool _isPlaying = false;

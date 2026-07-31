@@ -18,10 +18,17 @@ public sealed partial class SettingsWindow : WindowEx
         
         FontSizeSlider.Value = settings.FontSize;
         OuterGlowToggle.IsOn = settings.EnableOuterGlow;
+        FontComboBox.SelectedItem = settings.FontFamily ?? "Outfit";
         ParseColor(settings.GlowColor);
-        PositionComboBox.SelectedItem = settings.VerticalPosition;
+        PositionSlider.Value = settings.VerticalPositionPercentage;
+        UpdateGlowPanelVisibility();
 
         _isInitialized = true;
+    }
+
+    private void UpdateGlowPanelVisibility()
+    {
+        GlowColorPanel.Visibility = OuterGlowToggle.IsOn ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ParseColor(string hex)
@@ -48,6 +55,7 @@ public sealed partial class SettingsWindow : WindowEx
     {
         if (!_isInitialized) return;
         SettingsService.Instance.CurrentSettings.EnableOuterGlow = OuterGlowToggle.IsOn;
+        UpdateGlowPanelVisibility();
         SettingsService.Instance.SaveSettings();
     }
 
@@ -59,12 +67,19 @@ public sealed partial class SettingsWindow : WindowEx
         SettingsService.Instance.SaveSettings();
     }
 
-    private void PositionComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void PositionSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
         if (!_isInitialized) return;
-        if (PositionComboBox.SelectedItem is string position)
+        SettingsService.Instance.CurrentSettings.VerticalPositionPercentage = e.NewValue;
+        SettingsService.Instance.SaveSettings();
+    }
+
+    private void FontComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        if (FontComboBox.SelectedItem is string fontName)
         {
-            SettingsService.Instance.CurrentSettings.VerticalPosition = position;
+            SettingsService.Instance.CurrentSettings.FontFamily = fontName;
             SettingsService.Instance.SaveSettings();
         }
     }

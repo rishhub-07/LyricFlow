@@ -67,7 +67,8 @@ public sealed partial class MainWindow : WindowEx
 
     private void ViewModel_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(PlayerState.GlowColorAsUIColor))
+        if (e.PropertyName == nameof(PlayerState.GlowColorAsUIColor) ||
+            e.PropertyName == nameof(PlayerState.EnableOuterGlow))
         {
             UpdateGlowColors();
         }
@@ -76,8 +77,7 @@ public sealed partial class MainWindow : WindowEx
     private void UpdateGlowColors()
     {
         if (_outerGlowShadow == null) return;
-        var settings = SettingsService.Instance.CurrentSettings;
-        if (!settings.EnableOuterGlow)
+        if (!ViewModel.EnableOuterGlow)
         {
             _outerGlowShadow.Color = Microsoft.UI.Colors.Transparent;
             _bloomShadow.Color = Microsoft.UI.Colors.Transparent;
@@ -259,10 +259,6 @@ public sealed partial class MainWindow : WindowEx
                 _sweepMask.ColorStops[1].Offset = (float)Math.Min(1.0, progress + 0.1);
             }
         }
-        
-        // Continuously enforce Topmost to prevent other windows from hiding the overlay
-        var hWnd = WindowNative.GetWindowHandle(this);
-        SetWindowPos(hWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
     private void ToggleLyrics_Click(object sender, RoutedEventArgs e)
@@ -275,6 +271,20 @@ public sealed partial class MainWindow : WindowEx
         {
             this.AppWindow.Show();
             SetupClickThrough();
+        }
+    }
+
+    private void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        var settings = new SettingsWindow();
+        settings.Activate();
+    }
+
+    private void LyricsContainer_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (ViewModel != null)
+        {
+            ViewModel.UpdateScreenHeight(e.NewSize.Height);
         }
     }
 
@@ -294,10 +304,23 @@ public sealed partial class MainWindow : WindowEx
         int borderColor = DWM_COLOR_NONE;
         DwmSetWindowAttribute(hWnd, DWMWA_BORDER_COLOR, ref borderColor, sizeof(int));
         
-        this.AppWindow.SetPresenter(Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen);
+        if (this.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+        {
+            presenter.SetBorderAndTitleBar(false, false);
+            presenter.IsAlwaysOnTop = true;
+        }
+        
+        int w = GetSystemMetrics(SM_CXSCREEN);
+        int h = GetSystemMetrics(SM_CYSCREEN);
+        this.MoveAndResize(0, 0, w, h);
         
         SetWindowPos(hWnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | SWP_NOACTIVATE);
     }
+
+    // --- P/Invoke declarations ---
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int nIndex);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
@@ -310,21 +333,17 @@ public sealed partial class MainWindow : WindowEx
 
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
-    
+
+    // --- Constants ---
+    private const int SM_CXSCREEN = 0;
+    private const int SM_CYSCREEN = 1;
     private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
     private const uint SWP_NOSIZE = 0x0001;
     private const uint SWP_NOMOVE = 0x0002;
     private const uint SWP_SHOWWINDOW = 0x0040;
     private const uint SWP_NOACTIVATE = 0x0010;
-
-    [DllImport("user32.dll")]
-    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-
-    private const int SW_MAXIMIZE = 3;
     private const int DWMWA_BORDER_COLOR = 34;
     private const int DWM_COLOR_NONE = unchecked((int)0xFFFFFFFE);
-    private const int DWMWA_NCRENDERING_POLICY = 2;
-    private const int DWMNCRP_DISABLED = 1;
     private const int GWL_EXSTYLE = -20;
     private const int WS_EX_LAYERED = 0x80000;
     private const int WS_EX_TRANSPARENT = 0x20;

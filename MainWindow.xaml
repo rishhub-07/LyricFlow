@@ -21,15 +21,16 @@
             <tb:TaskbarIcon.ContextFlyout>
                 <MenuFlyout>
                     <MenuFlyoutItem Text="Show / Hide Lyrics" Click="ToggleLyrics_Click" />
+                    <MenuFlyoutItem Text="Settings" Click="Settings_Click" />
                     <MenuFlyoutSeparator />
                     <MenuFlyoutItem Text="Exit LyricFlow" Click="Exit_Click" />
                 </MenuFlyout>
             </tb:TaskbarIcon.ContextFlyout>
         </tb:TaskbarIcon>
 
-        <Grid x:Name="LyricsContainer" Background="Transparent">
+        <Grid x:Name="LyricsContainer" Background="Transparent" SizeChanged="LyricsContainer_SizeChanged">
             <!-- Center the whole assembly -->
-            <Grid HorizontalAlignment="Center" VerticalAlignment="{x:Bind ViewModel.LyricsAlignment, Mode=OneWay}" Margin="0,100,0,100">
+            <Grid HorizontalAlignment="Center" VerticalAlignment="Top" Margin="{x:Bind ViewModel.LyricsMargin, Mode=OneWay}">
                 
                 <!-- LAYER 1: The GPU Glow Container (Visuals injected via C#) -->
                 <Grid x:Name="GlowHost" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
@@ -39,7 +40,7 @@
                            Text="{x:Bind ViewModel.ActiveLyricLine, Mode=OneWay}" 
                            FontSize="{x:Bind ViewModel.FontSize, Mode=OneWay}" 
                            FontWeight="Normal" 
-                           FontFamily="ms-appx:///Assets/PermanentMarker.ttf#Permanent Marker"
+                           FontFamily="{x:Bind ViewModel.LyricsFontFamily, Mode=OneWay}"
                            HorizontalAlignment="Center"
                            TextAlignment="Center"
                            TextWrapping="Wrap"

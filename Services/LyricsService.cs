@@ -11,12 +11,15 @@ namespace LyricFlow.Services;
 
 public class LyricsService
 {
-    private readonly HttpClient _httpClient;
+    private static readonly HttpClient _httpClient = CreateHttpClient();
+    private static readonly Regex _lineRegex = new(@"^\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)$", RegexOptions.Compiled);
+    private static readonly Regex _wordRegex = new(@"<(\d{2}):(\d{2})\.(\d{2,3})>([^<]*)", RegexOptions.Compiled);
 
-    public LyricsService()
+    private static HttpClient CreateHttpClient()
     {
-        _httpClient = new HttpClient();
-        _httpClient.DefaultRequestHeaders.Add("User-Agent", "LyricFlow/1.0 (Windows Desktop App)");
+        var client = new HttpClient();
+        client.DefaultRequestHeaders.Add("User-Agent", "LyricFlow/1.0 (Windows Desktop App)");
+        return client;
     }
 
     public async Task<LyricsData?> FetchLyricsAsync(string title, string artist)
@@ -96,13 +99,10 @@ public class LyricsService
     {
         var lyricsData = new LyricsData { TrackName = title, ArtistName = artist };
         var lines = lrcContent.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-        
-        var regex = new Regex(@"^\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)$");
-        var wordRegex = new Regex(@"<(\d{2}):(\d{2})\.(\d{2,3})>([^<]*)");
 
         foreach (var line in lines)
         {
-            var match = regex.Match(line);
+            var match = _lineRegex.Match(line);
             if (match.Success)
             {
                 var timeSpan = ParseTime(match.Groups[1].Value, match.Groups[2].Value, match.Groups[3].Value);
@@ -111,7 +111,7 @@ public class LyricsService
                 var lyricLine = new LyricLine { StartTime = timeSpan, Text = text };
 
                 // Parse words if they exist (Enhanced LRC)
-                var wordMatches = wordRegex.Matches(match.Groups[4].Value);
+                var wordMatches = _wordRegex.Matches(match.Groups[4].Value);
                 if (wordMatches.Count > 0)
                 {
                     lyricLine.Text = ""; // Rebuild clean text without tags

@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
 using LyricFlow.Models;
 
 namespace LyricFlow.Services;
@@ -13,6 +14,7 @@ public class SettingsService
 
     private readonly string _settingsFilePath;
     private FileSystemWatcher _watcher;
+    private Timer _debounceTimer;
 
     public AppSettings CurrentSettings { get; private set; }
     public event EventHandler SettingsChanged;
@@ -28,13 +30,20 @@ public class SettingsService
         
         _watcher = new FileSystemWatcher(appFolder, "settings.json");
         _watcher.NotifyFilter = NotifyFilters.LastWrite;
-        _watcher.Changed += (s, e) => 
+        _watcher.Changed += OnFileChanged;
+        _watcher.EnableRaisingEvents = true;
+    }
+
+    private void OnFileChanged(object sender, FileSystemEventArgs e)
+    {
+        // Debounce: FileSystemWatcher often fires multiple events for a single write.
+        // Reset the timer each time so we only reload once after the file settles.
+        _debounceTimer?.Dispose();
+        _debounceTimer = new Timer(_ =>
         {
-            System.Threading.Thread.Sleep(100); // Give file a moment to be unlocked by the writer
             LoadSettings();
             SettingsChanged?.Invoke(this, EventArgs.Empty);
-        };
-        _watcher.EnableRaisingEvents = true;
+        }, null, 200, Timeout.Infinite);
     }
 
     public void LoadSettings()
